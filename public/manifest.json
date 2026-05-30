@@ -1,0 +1,29 @@
+{
+  "name": "603 ERP - Intelligence Portal",
+  "short_name": "603 ERP",
+  "description": "Unified Enterprise Resource Planning with Real-time Intelligence",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030712",
+  "theme_color": "#f43f5e",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tasks",
+      "url": "/dashboard/tasks",
+      "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Attendance",
+      "url": "/dashboard/attendance",
+      "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }]
+    }
+  ]
+}

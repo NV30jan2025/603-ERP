@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>603-ERP Audit Report (Post-Fix)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2a;
+      --line: #273454;
+      --text: #e8eefc;
+      --muted: #9db0d8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1050px; margin: 0 auto; padding: 24px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    h1, h2 { margin: 0 0 10px; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 20px; }
+    .muted { color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      margin-right: 8px;
+    }
+    .ok { color: #bbf7d0; background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.45); }
+    .warn { color: #fde68a; background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.45); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+    th { background: #192643; }
+    code {
+      background: #0a1328;
+      border: 1px solid #1f325d;
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: #bfdbfe;
+      font-size: 12px;
+      font-family: Consolas, Menlo, Monaco, monospace;
+    }
+    ul { margin: 8px 0 0 18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>603-ERP Audit Report (Post-Fix)</h1>
+      <p class="muted">Generated after implementing all issues from the previous audit report.</p>
+      <p>
+        <span class="badge ok">Overall: Healthy</span>
+        <span class="badge ok">Lint: Passing</span>
+        <span class="badge ok">Build: Passing</span>
+        <span class="badge ok">TypeScript: Passing</span>
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Verification summary</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Check</th>
+            <th>Status</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>npm run lint</code></td>
+            <td><span class="badge ok">PASS</span></td>
+            <td>ESLint runs successfully with updated project-safe config and ignore list.</td>
+          </tr>
+          <tr>
+            <td><code>npm run build</code></td>
+            <td><span class="badge ok">PASS</span></td>
+            <td><code>tsc</code> and <code>vite build</code> both complete without errors.</td>
+          </tr>
+          <tr>
+            <td><code>npx vite build --logLevel warn</code></td>
+            <td><span class="badge ok">PASS</span></td>
+            <td>No remaining Vite warning output after dynamic-import and build-config fixes.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Issues fixed</h2>
+      <ul>
+        <li>Lint startup failure fixed by removing broken Next-specific ESLint dependency requirement from <code>eslint.config.mjs</code>.</li>
+        <li>TypeScript build failures fixed, including Select callback nullability/type issues via shared <code>Select</code> wrapper typing update.</li>
+        <li>Missing imports fixed: <code>ShieldAlert</code> and <code>CheckCircle2</code>.</li>
+        <li><code>Button asChild</code> type issues fixed by replacing those usages with equivalent safe markup/handlers.</li>
+        <li>Scratch scripts removed from production compile path by excluding <code>scratch</code> in <code>tsconfig.json</code>.</li>
+        <li>Action-layer type drift fixed in <code>tasks.ts</code> and <code>payroll.ts</code>.</li>
+        <li>Invalid role literal usage fixed (<code>admin</code> → <code>main_admin</code> where required).</li>
+        <li>Dynamic import warnings fixed by converting relevant imports to static imports in actions/UI files.</li>
+        <li>Manifest type dependency issue fixed by removing direct Next type import in <code>src/app/manifest.ts</code>.</li>
+        <li>Asset reference issue fixed by adding <code>public/grid.svg</code>.</li>
+        <li>CI workflow added at <code>.github/workflows/ci.yml</code> for lint/build on push/PR.</li>
+        <li><code>test</code> script added to <code>package.json</code> for project health gating.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Current note</h2>
+      <p class="muted">
+        The project now passes lint and build checks with CI coverage for these gates.
+      </p>
+    </div>
+  </div>
+</body>
+</html>

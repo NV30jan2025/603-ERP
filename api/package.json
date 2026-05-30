@@ -1,0 +1,24 @@
+{
+  "name": "603-erp-api",
+  "version": "1.0.0",
+  "description": "REST API backend for 603 ERP coworking management system",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "deploy:cf": "wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^4.7.0",
+    "@hono/node-server": "^1.14.0",
+    "@supabase/supabase-js": "^2.49.0",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "tsx": "^4.19.0",
+    "@types/node": "^22.10.0",
+    "wrangler": "^3.99.0"
+  }
+}

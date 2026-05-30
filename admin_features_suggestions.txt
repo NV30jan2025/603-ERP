@@ -1,0 +1,26 @@
+# Admin Features Suggestions for 603-ERP
+
+## 1. Visual Identity & "Command Center" Branding
+- Sidebar Theme Differentiation: Use a deeper, more professional tone (e.g., Deep Charcoal or Midnight Navy) for Admin roles.
+- Role-Specific Accents: Use unique accent colors (e.g., "Admin Gold" or "System Cobalt") for Admin-only buttons/badges.
+- System Status Indicators: Real-time health metrics in the top bar (Latency, DB status, API health).
+
+## 2. "Power" Features (Functional Control)
+- Impersonation Mode ("View As"): Temporarily view the dashboard as any specific employee for support/debugging.
+- Advanced Audit Trail: Detailed log of all database changes with "Before" and "After" snapshots.
+- Global Feature Toggles: Enable/disable system modules or enter "Maintenance Mode" globally.
+- Bulk Command Center: Robust CSV/Excel mass-upload tools for users, holidays, and attendance.
+
+## 3. Data Density & Oversight
+- Heatmaps: Visual density maps for Office Occupancy, Leave Trends, and Task Bottlenecks.
+- Predictive AI Summary: Organization-wide insights and warnings (e.g., staffing shortages based on leave trends).
+- Live Ecosystem Pulse: Real-time feed of all organization-wide activities.
+
+## 4. Admin-Specific UX Improvements
+- Command Palette (CMD+K): Global power-search to jump to any user, setting, or report instantly.
+- Saved Views/Filters: Ability to save complex table filters for recurring administrative tasks.
+- Batch Action Drawer: Contextual UI for performing actions on multiple selected rows simultaneously.
+
+## 5. Advanced Security & Permissions
+- Visual Permission Matrix: Fine-grained control over role permissions in a grid view.
+- Security Alerts: Highlighting unusual behavior (failed logins, large exports, permission changes).

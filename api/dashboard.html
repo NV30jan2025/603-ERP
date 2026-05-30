@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>603 Hub Occupancy — Live Analytics Control Center</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(51, 65, 85, 0.5);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.15);
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-[#030712] text-slate-100 min-h-screen antialiased custom-scrollbar selection:bg-cyan-500/30 selection:text-cyan-300">
+
+  <!-- Background Decorative Glows -->
+  <div class="fixed top-0 left-1/4 w-[600px] h-[600px] bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none -z-10"></div>
+  <div class="fixed bottom-0 right-1/4 w-[500px] h-[500px] bg-indigo-500/5 rounded-full blur-[120px] pointer-events-none -z-10"></div>
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-xl sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <span class="font-black text-lg text-slate-950">603</span>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base tracking-tight">Hub Occupancy Control Center</h1>
+          <p class="text-[11px] text-cyan-400 font-bold uppercase tracking-wider">Live API Testing Sandbox</p>
+        </div>
+      </div>
+      
+      <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+        <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-700/60 px-3 py-1.5 rounded-lg text-xs">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-slate-400">Server:</span>
+          <input id="baseUrlInput" type="text" value="http://localhost:8787" class="bg-transparent border-none text-slate-200 focus:outline-none w-32 font-mono font-medium">
+        </div>
+        <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-700/60 px-3 py-1.5 rounded-lg text-xs">
+          <span class="text-slate-400">API Key:</span>
+          <input id="apiKeyInput" type="text" value="erp_live_test_53063e036fb5ebfa1a5597415dead219db0be9b788548f66" class="bg-transparent border-none text-slate-200 focus:outline-none w-44 font-mono font-medium" placeholder="x-api-key">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <!-- Top KPI Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-2">
+        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Active Locations Checked</p>
+        <h3 id="statLocations" class="text-3xl font-black text-white">0</h3>
+        <p class="text-[11px] text-cyan-400 font-semibold flex items-center gap-1">
+          <span>⚡ Live locations in comparative view</span>
+        </p>
+      </div>
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-2">
+        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Average System Occupancy</p>
+        <h3 id="statAvgOccupancy" class="text-3xl font-black text-white">0%</h3>
+        <p class="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
+          <span>📈 Across all active coworking centers</span>
+        </p>
+      </div>
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-2">
+        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Peak Recorded Occupancy</p>
+        <h3 id="statPeakOccupancy" class="text-3xl font-black text-white">0%</h3>
+        <p class="text-[11px] text-amber-400 font-semibold flex items-center gap-1">
+          <span>🔥 Peak recorded hourly interval</span>
+        </p>
+      </div>
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-2">
+        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Total Active Employees</p>
+        <h3 id="statTotalEmployees" class="text-3xl font-black text-white">0</h3>
+        <p class="text-[11px] text-indigo-400 font-semibold flex items-center gap-1">
+          <span>👥 Total staff registered in hubs</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="flex border-b border-slate-800/80 gap-6">
+      <button onclick="switchTab('comparison')" id="tabBtn-comparison" class="tab-btn pb-3 text-sm font-semibold border-b-2 border-cyan-500 text-cyan-400 focus:outline-none">
+        Location Comparison
+      </button>
+      <button onclick="switchTab('heatmap')" id="tabBtn-heatmap" class="tab-btn pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 focus:outline-none">
+        Occupancy Heatmap
+      </button>
+      <button onclick="switchTab('summary')" id="tabBtn-summary" class="tab-btn pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 focus:outline-none">
+        Monthly Summary
+      </button>
+      <button onclick="switchTab('raw')" id="tabBtn-raw" class="tab-btn pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 focus:outline-none">
+        Raw REST Logs
+      </button>
+    </div>
+
+    <!-- TAB 1: Comparison -->
+    <div id="tab-comparison" class="tab-content grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Chart Column -->
+      <div class="glass-card p-6 rounded-2xl shadow-xl lg:col-span-2 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-bold text-white">Coworking Hub Comparison</h2>
+          <span class="px-2.5 py-1 rounded bg-cyan-500/10 text-cyan-400 text-xs font-semibold">GET /location-comparison</span>
+        </div>
+        <div class="h-80 w-full relative">
+          <canvas id="comparisonChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Locations List -->
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-4">
+        <h2 class="text-lg font-bold text-white">Hub Standings</h2>
+        <div id="comparisonList" class="space-y-4 overflow-y-auto max-h-80 custom-scrollbar pr-2">
+          <!-- Dynamically populated -->
+          <div class="text-xs text-slate-400 py-8 text-center">Loading location-comparison data...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Heatmap -->
+    <div id="tab-heatmap" class="tab-content hidden space-y-6">
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Weekly Occupancy Heatmap (Hour-by-Hour)</h2>
+            <p class="text-xs text-slate-400">Aggregated occupancy averages across days of week and hours of day</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <select id="heatmapLocationSelect" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500">
+              <option value="">All Locations Combined</option>
+            </select>
+            <span class="px-2.5 py-1 rounded bg-cyan-500/10 text-cyan-400 text-xs font-semibold">GET /occupancy-heatmap</span>
+          </div>
+        </div>
+
+        <!-- Heatmap Grid -->
+        <div class="overflow-x-auto custom-scrollbar">
+          <div class="min-w-[800px] space-y-2">
+            <!-- Header Grid (Hours) -->
+            <div class="grid grid-cols-25 gap-1 text-[10px] font-semibold text-slate-400 text-center">
+              <div class="col-span-1 text-left">Day</div>
+              <!-- 24 Hour columns -->
+              <script>
+                for (let h = 0; h < 24; h++) {
+                  document.write(`<div>${h.toString().padStart(2, '0')}:00</div>`);
+                }
+              </script>
+            </div>
+            
+            <!-- Rows for days -->
+            <div id="heatmapGridContainer" class="space-y-1">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Heatmap Legend -->
+        <div class="flex items-center gap-6 justify-end text-xs text-slate-400">
+          <div class="flex items-center gap-1.5">
+            <div class="w-3.5 h-3.5 rounded bg-slate-900 border border-slate-800"></div>
+            <span>No data</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="w-3.5 h-3.5 rounded bg-cyan-500/10 border border-cyan-500/20"></div>
+            <span>Low (0-20%)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="w-3.5 h-3.5 rounded bg-emerald-500/30 border border-emerald-500/20"></div>
+            <span>Normal (21-50%)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="w-3.5 h-3.5 rounded bg-amber-500/40 border border-amber-500/20"></div>
+            <span>Warning (51-80%)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="w-3.5 h-3.5 rounded bg-rose-500/60 border border-rose-500/20"></div>
+            <span>Peak (81-100%)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Summary -->
+    <div id="tab-summary" class="tab-content hidden grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-lg font-bold text-white">Monthly Occupancy KPI Metrics</h2>
+            <p class="text-xs text-slate-400">Consolidated analytics reports</p>
+          </div>
+          <span class="px-2.5 py-1 rounded bg-cyan-500/10 text-cyan-400 text-xs font-semibold">GET /occupancy-summary</span>
+        </div>
+        
+        <div id="summaryMetricsList" class="space-y-4 pt-4">
+          <!-- Dynamically populated -->
+          <div class="text-xs text-slate-400 py-8 text-center">Loading occupancy-summary...</div>
+        </div>
+      </div>
+
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-4">
+        <h2 class="text-lg font-bold text-white">Summary Explanation</h2>
+        <div class="text-xs text-slate-400 leading-relaxed space-y-3 font-medium">
+          <p>
+            The <code class="text-cyan-400">/occupancy-summary</code> endpoint calculates monthly peak, averages, lowest occupancy levels, and highlights the specific days where utilization bounds were exceeded.
+          </p>
+          <p>
+            Under the hood, a scheduled <strong>pg_cron</strong> job takes hourly snapshots of live checked-in employees across all locations, logging snapshots to the <code class="text-cyan-400">occupancy_logs</code> table.
+          </p>
+          <h4 class="text-sm font-semibold text-slate-200 mt-4">Key Calculations:</h4>
+          <ul class="list-disc list-inside space-y-1.5 pl-2">
+            <li><strong>Average Occupancy:</strong> Cumulative check-ins divided by total hub capacity.</li>
+            <li><strong>Days above 80%:</strong> Alerts when a location reaches capacity thresholds.</li>
+            <li><strong>Days below 20%:</strong> Underutilization flags helpful for facility management.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Raw Logs -->
+    <div id="tab-raw" class="tab-content hidden space-y-4">
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-bold text-white">REST Response Log Viewer</h2>
+          <button onclick="clearLogs()" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/60 hover:bg-slate-800 text-slate-300 text-xs font-semibold">
+            Clear Logs
+          </button>
+        </div>
+        <div id="logsContainer" class="space-y-4 max-h-[500px] overflow-y-auto custom-scrollbar pr-2">
+          <!-- Dynamic Log Entries -->
+          <div class="text-xs text-slate-500 font-mono text-center py-12">No requests executed yet. Switch tabs to run queries.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Tab Switching
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-cyan-500', 'text-cyan-400');
+        btn.classList.add('border-transparent', 'text-slate-400', 'hover:text-slate-200');
+      });
+      document.getElementById('tabBtn-' + tabId).classList.add('border-cyan-500', 'text-cyan-400');
+      document.getElementById('tabBtn-' + tabId).classList.remove('border-transparent', 'text-slate-400');
+    }
+
+    // API Log Helper
+    function addLogEntry(endpoint, method, status, payload) {
+      const logsContainer = document.getElementById('logsContainer');
+      const emptyMsg = logsContainer.querySelector('.text-slate-500');
+      if (emptyMsg) emptyMsg.remove();
+
+      const time = new Date().toLocaleTimeString();
+      const isSuccess = status >= 200 && status < 300;
+
+      const logEl = document.createElement('div');
+      logEl.className = 'bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 space-y-2';
+      logEl.innerHTML = `
+        <div class="flex justify-between items-center text-[11px] font-mono border-b border-slate-900 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="px-1.5 py-0.5 rounded ${isSuccess ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'} font-bold">${method}</span>
+            <span class="text-slate-300 font-semibold">${endpoint}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500">${time}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 ${isSuccess ? 'text-emerald-400' : 'text-rose-400'} font-bold">HTTP ${status}</span>
+          </div>
+        </div>
+        <pre class="text-[10px] font-mono text-slate-300 max-h-60 overflow-y-auto custom-scrollbar pt-2">${JSON.stringify(payload, null, 2)}</pre>
+      `;
+
+      logsContainer.insertBefore(logEl, logsContainer.firstChild);
+    }
+
+    function clearLogs() {
+      document.getElementById('logsContainer').innerHTML = '<div class="text-xs text-slate-500 font-mono text-center py-12">No requests executed yet.</div>';
+    }
+
+    // Comparison Chart Instance
+    let compChart = null;
+
+    async function loadComparisonData() {
+      const baseUrl = document.getElementById('baseUrlInput').value;
+      const apiKey = document.getElementById('apiKeyInput').value;
+
+      try {
+        const res = await fetch(`${baseUrl}/api/v1/analytics/location-comparison`, {
+          headers: { 'x-api-key': apiKey }
+        });
+        const data = await res.json();
+        addLogEntry('/api/v1/analytics/location-comparison', 'GET', res.status, data);
+
+        if (!data.success || !data.data) {
+          document.getElementById('comparisonList').innerHTML = `<div class="text-xs text-rose-400 text-center py-8">Failed: ${data.error || 'Unknown error'}</div>`;
+          return;
+        }
+
+        const hubs = data.data;
+
+        // Update top metrics
+        document.getElementById('statLocations').innerText = hubs.length;
+        
+        let avgTotal = 0;
+        let peakMax = 0;
+        let totalEmp = 0;
+        hubs.forEach(h => {
+          avgTotal += h.avg_occupancy;
+          if (h.peak_occupancy > peakMax) peakMax = h.peak_occupancy;
+          totalEmp += h.total_employees;
+        });
+
+        document.getElementById('statAvgOccupancy').innerText = hubs.length > 0 ? (avgTotal / hubs.length).toFixed(1) + '%' : '0%';
+        document.getElementById('statPeakOccupancy').innerText = peakMax.toFixed(1) + '%';
+        document.getElementById('statTotalEmployees').innerText = totalEmp;
+
+        // Populate standing list
+        const comparisonList = document.getElementById('comparisonList');
+        comparisonList.innerHTML = '';
+        
+        hubs.forEach(hub => {
+          const listCard = document.createElement('div');
+          listCard.className = 'bg-slate-900/60 border border-slate-800/40 p-4 rounded-xl flex justify-between items-center';
+          listCard.innerHTML = `
+            <div class="space-y-1">
+              <h4 class="font-bold text-sm text-slate-200">${hub.name}</h4>
+              <p class="text-[10px] text-slate-400">Total Assigned: ${hub.total_employees} staff</p>
+            </div>
+            <div class="text-right space-y-1">
+              <span class="text-xs font-extrabold text-cyan-400">${hub.avg_occupancy}% avg</span>
+              <div class="text-[10px] text-slate-400">Peak: ${hub.peak_occupancy}%</div>
+            </div>
+          `;
+          comparisonList.appendChild(listCard);
+
+          // Add option to dropdown
+          const option = document.createElement('option');
+          option.value = hub.location_id;
+          option.innerText = hub.name;
+          // Avoid duplicate options
+          if (![...document.getElementById('heatmapLocationSelect').options].some(opt => opt.value === hub.location_id)) {
+            document.getElementById('heatmapLocationSelect').appendChild(option);
+          }
+        });
+
+        // Render Chart.js Bar Chart
+        const ctx = document.getElementById('comparisonChart').getContext('2d');
+        if (compChart) compChart.destroy();
+
+        compChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: hubs.map(h => h.name),
+            datasets: [
+              {
+                label: 'Average Occupancy %',
+                data: hubs.map(h => h.avg_occupancy),
+                backgroundColor: 'rgba(6, 182, 212, 0.5)',
+                borderColor: '#06b6d4',
+                borderWidth: 2,
+                borderRadius: 8
+              },
+              {
+                label: 'Peak Occupancy %',
+                data: hubs.map(h => h.peak_occupancy),
+                backgroundColor: 'rgba(244, 63, 94, 0.4)',
+                borderColor: '#f43f5e',
+                borderWidth: 2,
+                borderRadius: 8
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: 'rgba(51, 65, 85, 0.2)' },
+                ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } }
+              },
+              y: {
+                grid: { color: 'rgba(51, 65, 85, 0.2)' },
+                ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } },
+                suggestedMax: 100
+              }
+            }
+          }
+        });
+
+      } catch (err) {
+        console.error(err);
+        document.getElementById('comparisonList').innerHTML = `<div class="text-xs text-rose-400 text-center py-8">Connection failed. Is Hono API running?</div>`;
+      }
+    }
+
+    async function loadHeatmapData() {
+      const baseUrl = document.getElementById('baseUrlInput').value;
+      const apiKey = document.getElementById('apiKeyInput').value;
+      const selectedLocation = document.getElementById('heatmapLocationSelect').value;
+
+      try {
+        let url = `${baseUrl}/api/v1/analytics/occupancy-heatmap`;
+        if (selectedLocation) url += `?location_id=${selectedLocation}`;
+
+        const res = await fetch(url, { headers: { 'x-api-key': apiKey } });
+        const data = await res.json();
+        addLogEntry(`/api/v1/analytics/occupancy-heatmap${selectedLocation ? '?location_id=...' : ''}`, 'GET', res.status, data);
+
+        if (!data.success || !data.data) return;
+
+        const heatmapData = data.data;
+        const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+        
+        // Build 2D grid structure
+        const gridMap = {};
+        days.forEach(d => {
+          gridMap[d] = Array(24).fill(null);
+        });
+
+        heatmapData.forEach(h => {
+          if (gridMap[h.day]) {
+            gridMap[h.day][h.hour] = h.avg_occupancy;
+          }
+        });
+
+        // Render Heatmap Grid HTML
+        const gridContainer = document.getElementById('heatmapGridContainer');
+        gridContainer.innerHTML = '';
+
+        days.forEach(day => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'grid grid-cols-25 gap-1 items-center';
+          
+          let cellsHtml = `<div class="text-xs font-bold text-slate-300 col-span-1">${day.slice(0, 3)}</div>`;
+          
+          for (let hour = 0; hour < 24; hour++) {
+            const val = gridMap[day][hour];
+            let bgClass = 'bg-slate-900 border-slate-800';
+            let titleText = `${day} at ${hour}:00 — No data`;
+
+            if (val !== null) {
+              titleText = `${day} at ${hour}:00 — ${val}% occupancy`;
+              if (val <= 20) {
+                bgClass = 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400';
+              } else if (val <= 50) {
+                bgClass = 'bg-emerald-500/30 border-emerald-500/20 text-emerald-400';
+              } else if (val <= 80) {
+                bgClass = 'bg-amber-500/40 border-amber-500/20 text-amber-300';
+              } else {
+                bgClass = 'bg-rose-500/60 border-rose-500/20 text-rose-200';
+              }
+            }
+
+            cellsHtml += `
+              <div class="h-8 rounded flex items-center justify-center text-[9px] font-bold border transition-all duration-200 cursor-help ${bgClass}" title="${titleText}">
+                ${val !== null ? Math.round(val) : ''}
+              </div>
+            `;
+          }
+
+          rowEl.innerHTML = cellsHtml;
+          gridContainer.appendChild(rowEl);
+        });
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadSummaryData() {
+      const baseUrl = document.getElementById('baseUrlInput').value;
+      const apiKey = document.getElementById('apiKeyInput').value;
+
+      try {
+        const res = await fetch(`${baseUrl}/api/v1/analytics/occupancy-summary`, {
+          headers: { 'x-api-key': apiKey }
+        });
+        const data = await res.json();
+        addLogEntry('/api/v1/analytics/occupancy-summary', 'GET', res.status, data);
+
+        if (!data.success || !data.data) return;
+
+        const summary = data.data;
+        const container = document.getElementById('summaryMetricsList');
+        container.innerHTML = `
+          <div class="grid grid-cols-2 gap-4">
+            <div class="bg-slate-900/50 border border-slate-850 p-4 rounded-xl">
+              <span class="text-xs text-slate-400 block font-semibold mb-1">Average Occupancy</span>
+              <span class="text-2xl font-bold text-white">${summary.avg_occupancy_percent}%</span>
+            </div>
+            <div class="bg-slate-900/50 border border-slate-850 p-4 rounded-xl">
+              <span class="text-xs text-slate-400 block font-semibold mb-1">Peak Occupancy</span>
+              <span class="text-2xl font-bold text-cyan-400">${summary.peak_occupancy_percent}%</span>
+            </div>
+            <div class="bg-slate-900/50 border border-slate-850 p-4 rounded-xl col-span-2">
+              <span class="text-xs text-slate-400 block font-semibold mb-1">Peak Occupancy Day</span>
+              <span class="text-base font-bold text-white">${summary.peak_day || 'N/A'}</span>
+            </div>
+            <div class="bg-slate-900/50 border border-slate-850 p-4 rounded-xl col-span-2 flex justify-between items-center">
+              <div>
+                <span class="text-xs text-slate-400 block font-semibold mb-1">High Utilization Days (>80%)</span>
+                <span class="text-[10px] text-slate-500">Number of days exceeding capacity alerts</span>
+              </div>
+              <span class="text-2xl font-black text-rose-500 bg-rose-500/10 px-3 py-1 rounded-lg">${summary.days_above_80_percent} days</span>
+            </div>
+            <div class="bg-slate-900/50 border border-slate-850 p-4 rounded-xl col-span-2 flex justify-between items-center">
+              <div>
+                <span class="text-xs text-slate-400 block font-semibold mb-1">Underutilized Days (<20%)</span>
+                <span class="text-[10px] text-slate-500">Number of days below targets</span>
+              </div>
+              <span class="text-2xl font-black text-amber-500 bg-amber-500/10 px-3 py-1 rounded-lg">${summary.days_below_20_percent} days</span>
+            </div>
+          </div>
+        `;
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Auto load on init
+    async function init() {
+      await loadComparisonData();
+      await loadHeatmapData();
+      await loadSummaryData();
+    }
+
+    // Set custom grid-cols-25
+    const style = document.createElement('style');
+    style.innerHTML = '.grid-cols-25 { grid-template-columns: repeat(25, minmax(0, 1fr)); }';
+    document.head.appendChild(style);
+
+    // Event listener for inputs change
+    document.getElementById('baseUrlInput').addEventListener('change', init);
+    document.getElementById('apiKeyInput').addEventListener('change', init);
+    document.getElementById('heatmapLocationSelect').addEventListener('change', loadHeatmapData);
+
+    // Initial trigger
+    setTimeout(init, 800);
+  </script>
+</body>
+</html>

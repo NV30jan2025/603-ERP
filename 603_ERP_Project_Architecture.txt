@@ -1,0 +1,91 @@
+# 603 ERP - Project Architecture & Workflow
+
+## 1. Project Overview
+603 ERP is a comprehensive Enterprise Resource Planning and CRM system designed for coworking spaces. It manages attendance, tasks, reports, employee lifecycles, payments, and multi-step approval workflows across multiple locations.
+
+## 2. Technical Pipeline
+- **Framework**: React 19 (Vite-based SPA)
+- **Styling**: Tailwind CSS v4 + Shadcn UI
+- **Backend/Database**: Supabase (PostgreSQL with RLS)
+- **Authentication**: Custom Auth using `jose` (JWT) + LocalStorage session management.
+- **Build Process**:
+    - `npm run dev`: Starts Vite development server.
+    - `npm run build`: Runs TypeScript compiler (`tsc`) followed by `vite build` for production.
+    - `npm run lint`: Runs ESLint for code quality.
+
+## 3. Operational Pipeline (Project Flow)
+
+### A. Attendance Workflow
+1. **Check-In**: Employee logs in and records attendance with location (GPS coordinates tracked).
+2. **Status Derivation**: System calculates status (Present, Late, Half-Day, Absent).
+3. **Review & Flagging**: Managers/HR review logs. Discrepancies (e.g., late check-in) are automatically flagged.
+4. **Correction**: Employees can request corrections, which go through the approval workflow.
+
+### B. Task Management Workflow (Kanban)
+1. **Creation**: Admin/Manager creates a task (Single, Multi-user, or Location-wide).
+2. **Assignment**: Tasks appear on Employee/Manager dashboards.
+3. **Execution**: User updates status from `Pending` -> `In Progress` -> `Completed`.
+4. **Review**: Task moves to `Reviewed` or is `Rejected` with a reason by the assigner.
+
+### C. Report Flow
+1. **Submission**: Employees submit scheduled reports (Morning, Midday, EOD, Incident, Audit).
+2. **Review**: Managers/Admins review the content.
+3. **Approval**: Status changes from `Submitted` -> `Reviewed` -> `Approved` (or `Rejected`).
+
+### D. Multi-Step Approval Workflow
+Used for Leaves, Payment Verifications, and Document Approvals.
+1. **Request**: Requester submits a request.
+2. **Chain**: Follows hierarchy: HR (Initial Review) -> Manager -> Director -> Main Admin.
+3. **Finalization**: Request is either finalized (Approved) or sent back (Rejected).
+
+### E. Financial Flow
+1. **Invoicing**: System/Admin generates invoices for clients.
+2. **Payment**: Clients view invoices and record payments (Cash, UPI, Bank Transfer).
+3. **Verification**: Manager/Admin verifies the receipt and updates payment status to `Verified`.
+
+## 4. Roles & Hierarchy
+
+| Role | Level | Description |
+| :--- | :---: | :--- |
+| **Main Admin** | 100 | Full system access, global configuration, and final approval authority. |
+| **Director** | 90 | Strategic oversight, access to all reports, high-level approvals. |
+| **Manager** | 70 | Location management, task assignment, payment & report reviews. |
+| **HR** | 60 | Employee lifecycle management, leave approvals, attendance auditing. |
+| **Community Manager** | 50 | Site-specific operations, client interaction, and task coordination. |
+| **Employee** | 30 | Core operational execution (tasks, reports, attendance). |
+| **Client** | 10 | Customer access (billing, payments, service requests). |
+
+## 5. Permission Matrix (RBAC)
+
+### Key Permission Modules:
+- **Users/Employees**: Manage accounts and profiles.
+- **Locations**: Create and manage physical coworking sites.
+- **Tasks**: Lifecycle management of work items.
+- **Attendance**: Clocking in/out and auditing logs.
+- **Reports**: Daily operational reports and compliance.
+- **Payments/Invoices**: Client billing and verification.
+- **Approvals**: Multi-step workflow management.
+- **Leaves**: Employee leave requests and tracking.
+
+### Critical Connections:
+- **Location Binding**: Community Managers and Employees are often bound to a specific `location_id`.
+- **Approval Chain**: A user can only approve requests for roles strictly lower than theirs in the hierarchy.
+- **Task Visibility**: Users see tasks assigned directly to them, to their role, or to their location.
+
+## 6. Database Entity Connections (ERD Summary)
+
+### A. Core Entities
+- **Users**: Central entity linked to `Roles`, `Locations`, and `Permissions`.
+- **Locations**: Linked to `Clients`, `Employees`, `Tasks`, `Reports`, and `Attendance`.
+
+### B. Functional Connections
+- **Payments**: `client_payments` <-> `clients` <-> `users`. Linked to `payment_receipts` (attachments) and `invoices`.
+- **Employees**: `employee_profiles` <-> `users` <-> `departments`. Linked to `employee_documents` and `employee_status_history`.
+- **Approvals**: `approval_requests` <-> `approval_steps` <-> `approval_logs`. Orchestrates state changes for `leave_requests`, `client_payments`, and `employee_documents`.
+- **Attendance**: `attendance_logs` <-> `attendance_reviews` <-> `attendance_flags`.
+
+## 7. System Architecture Connections
+- **Frontend-Backend**: Communicates via Supabase Client and custom API wrappers.
+- **Permission Engine**: Centralized in `src/lib/auth/permission-engine.ts`, used by `usePermission` hook for UI rendering and `requirePermission` for route/action protection.
+- **AI Integration**: Chat functionality (`callChatAI`) for intelligent ERP assistance.
+- **Storage**: Buckets for `payment-receipts`, `employee-documents`, and `hr-files`.

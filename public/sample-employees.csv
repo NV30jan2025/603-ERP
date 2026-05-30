@@ -1,0 +1,7 @@
+full_name,email,phone,role,department_id,designation,join_date,password
+Alice Johnson,alice.johnson@workved.com,555-0101,employee,IT,Systems Administrator,2025-01-15,
+Bob Smith,bob.smith@workved.com,555-0102,employee,Sales,Sales Executive,2025-02-01,
+Charlie Davis,charlie.davis@workved.com,555-0103,hr,Human Resources,HR Executive,2024-11-10,
+Diana Prince,diana.prince@workved.com,555-0104,employee,Marketing,Marketing Specialist,2025-03-05,
+Evan Wright,evan.wright@workved.com,555-0105,employee,House Keeping,Facility Staff,2025-03-20,
+Frank Miller,frank.miller@workved.com,555-0106,manager,IT,IT Operations Manager,2025-04-01,
